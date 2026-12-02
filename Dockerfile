@@ -15,7 +15,9 @@ RUN if [[ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]]; then rosdep in
     && source /opt/ros/jazzy/setup.bash \
     && colcon build --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install \
     && colcon test --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install \
-    && colcon test-result --verbose \
+    && colcon test-result --test-result-base ros2_ws/build --verbose \
+    && ros2 launch intelligent_arm_gazebo simulation.launch.py --show-args \
+    && ros2 launch intelligent_arm_moveit_config move_group.launch.py --show-args \
     && xacro ros2_ws/src/intelligent_arm_description/urdf/intelligent_arm.urdf.xacro use_gazebo:=true controllers_file:=/workspace/ros2_ws/src/intelligent_arm_bringup/config/ros2_controllers.yaml > /tmp/intelligent_arm.urdf \
     && python3 scripts/validate_workspace.py
 COPY docker/entrypoint.sh /entrypoint.sh

@@ -4,14 +4,24 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import yaml
+import sys
 
 ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / 'ros2_ws/src/intelligent_arm_grasp_planner'))
+from intelligent_arm_grasp_planner.kinematics import SixDofKinematics
 XACRO = ROOT / 'ros2_ws/src/intelligent_arm_description/urdf/intelligent_arm.urdf.xacro'
 SRDF = ROOT / 'ros2_ws/src/intelligent_arm_description/urdf/intelligent_arm.srdf'
 CONTROLLERS = ROOT / 'ros2_ws/src/intelligent_arm_bringup/config/ros2_controllers.yaml'
+MOVEIT_LIMITS = ROOT / 'ros2_ws/src/intelligent_arm_moveit_config/config/joint_limits.yaml'
 
 
 class ModelConsistencyTests(unittest.TestCase):
+    def test_control_macro_is_outside_ros2_control_block(self):
+        robot = ET.parse(XACRO).getroot()
+        control = robot.find('ros2_control')
+        self.assertIsNotNone(control)
+        self.assertEqual(control.findall('{http://www.ros.org/wiki/xacro}macro'), [])
+
     def test_controlled_joints_match_controller_lists(self):
         robot = ET.parse(XACRO).getroot()
         urdf_joints = {j.attrib['name']: j for j in robot.findall('joint') if j.attrib.get('type') in {'revolute', 'prismatic'}}
@@ -40,6 +50,22 @@ class ModelConsistencyTests(unittest.TestCase):
         for joint in ('left_finger_joint', 'right_finger_joint'):
             self.assertEqual(float(next(j for j in states['open'].findall('joint') if j.attrib['name'] == joint).attrib['value']), 0.0)
             self.assertAlmostEqual(float(next(j for j in states['closed'].findall('joint') if j.attrib['name'] == joint).attrib['value']), 0.035)
+
+
+    def test_arm_position_limits_match_python_reference(self):
+        robot = ET.parse(XACRO).getroot()
+        pi = float(robot.find('{http://www.ros.org/wiki/xacro}property').attrib['value'])
+        model = SixDofKinematics()
+        joints = {j.attrib['name']: j for j in robot.findall('joint') if j.attrib.get('name', '').startswith('joint_')}
+        with MOVEIT_LIMITS.open(encoding='utf-8') as stream:
+            moveit_limits = yaml.safe_load(stream)['joint_limits']
+        for index in range(6):
+            joint = joints[f'joint_{index + 1}']
+            lower = joint.find('limit').attrib['lower'].replace('${pi}', str(pi))
+            upper = joint.find('limit').attrib['upper'].replace('${pi}', str(pi))
+            self.assertAlmostEqual(float(lower), model.lower[index])
+            self.assertAlmostEqual(float(upper), model.upper[index])
+            self.assertIn(f'joint_{index + 1}', moveit_limits)
 
     def test_srdf_and_moveit_copy_are_identical(self):
         srdf = Path('ros2_ws/src/intelligent_arm_description/urdf/intelligent_arm.srdf').read_bytes()
