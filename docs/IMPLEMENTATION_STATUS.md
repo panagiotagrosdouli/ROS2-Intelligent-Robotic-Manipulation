@@ -1,6 +1,6 @@
 # Engineering audit and implementation status
 
-This audit reflects source at commit `607ceda` plus the current fixes awaiting ROS CI. It separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
+This audit reflects source at commit `080eb4d` plus the audit-ledger update in the current change. It separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
 
 ## 1. Fully implemented components
 
@@ -15,19 +15,20 @@ This audit reflects source at commit `607ceda` plus the current fixes awaiting R
 
 ## 2. Successfully tested components
 
-Verified in the current local working tree:
+Verified in the current local working tree and latest offline CI at `080eb4d`:
 
 - `python3 -m unittest discover -s tests -v`: **14 tests passed**, including checks that all ten requested package manifests/build files exist and that MoveIt installs its referenced robot description.
 - `python3 scripts/validate_workspace.py`: package XML, Xacro/SRDF/SDF XML syntax and ROS YAML parse checks passed.
 - `python3 -m compileall -q ros2_ws/src scripts tests`: Python syntax compilation passed.
 - `bash -n scripts/smoke_gazebo.sh`: shell syntax passed.
+- GitHub Actions offline job at `080eb4d`: `unittest`, `pytest` (15 tests, including the perception import smoke test), and XML/YAML validation all passed.
 
 Verified remotely:
 
 - GitHub Actions offline job, including `unittest`, `pytest`, and XML/YAML validation, passed at commit `84662be`.
-- The ROS Docker job at `84662be` found a GTest macro compile error, fixed at `eb20458`. The job at `211528c` then discovered all ten packages and compiled them, but `colcon test` failed: one C++ test retained an Eigen expression referring to a temporary matrix, and the empty perception package registered no tests. The C++ test now stores an evaluated matrix; an import smoke test was added for perception. At `0a74bb5`, offline `unittest` passed but pytest found that the smoke test did not add its source root to `sys.path`. That path is now inserted explicitly and the smoke function passes locally. CI now streams CTest output for diagnosis. No successful current ROS build or simulator result is claimed.
+- The ROS Docker job at `84662be` found a GTest macro compile error, fixed at `eb20458`. At `211528c`, `colcon build` compiled all ten packages. Its `colcon test` then failed: one C++ test held an Eigen expression referring to a temporary matrix, and the empty perception package registered no tests. The C++ test now stores an evaluated matrix; perception has an import smoke test. At `0a74bb5`, offline pytest found that this smoke test did not add its source root to `sys.path`; that path is now inserted explicitly. The offline job at `080eb4d` passed, including pytest. CI streams CTest output for diagnosis. The current ROS/Docker rerun has not completed; no ROS test or simulator smoke success is claimed.
 
-Not yet verified: C++ GTests after the Eigen lifetime fix, complete colcon test suite, Xacro expansion, MoveIt configuration launch, Docker build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check. The ROS build reached and compiled all ten packages at `211528c`.
+Not yet verified: C++ GTests after the Eigen lifetime fix, full `colcon test` suite, Xacro expansion, MoveIt configuration launch, complete Docker image build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check. `colcon build` for all ten packages passed at `211528c`.
 
 ## 3. Partially implemented components
 
