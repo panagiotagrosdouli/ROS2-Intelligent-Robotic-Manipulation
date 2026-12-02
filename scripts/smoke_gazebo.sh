@@ -13,29 +13,46 @@ joint_state_log="$log_dir/joint-states.log"
 result_file="$log_dir/verification.txt"
 printf 'Gazebo smoke started at %s\n' "$(date --iso-8601=seconds)" >"$result_file"
 : >"$controller_log"
-ros2 launch intelligent_arm_gazebo simulation.launch.py headless:=true use_rviz:=false >"$simulation_log" 2>&1 &
-simulation_pid=$!
+start_launch() {
+  local output_log="$1"
+  shift
+  setsid bash -c 'trap - INT TERM; exec "$@"' intelligent_arm_smoke "$@" >"$output_log" 2>&1 &
+  LAUNCH_PID=$!
+}
+stop_launch() {
+  local pid="$1"
+  [[ -n "$pid" ]] || return 0
+  kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+  for _ in $(seq 1 15); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      wait "$pid" 2>/dev/null || true
+      return 0
+    fi
+    sleep 1
+  done
+  kill -KILL -- "-$pid" 2>/dev/null || true
+  kill -KILL "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+}
+start_launch "$simulation_log" ros2 launch intelligent_arm_gazebo simulation.launch.py headless:=true use_rviz:=false
+simulation_pid="$LAUNCH_PID"
 moveit_pid=""
 cleanup() {
-  if [[ -n "$moveit_pid" ]]; then
-    kill -INT "$moveit_pid" 2>/dev/null || true
-    wait "$moveit_pid" 2>/dev/null || true
-  fi
-  kill -INT "$simulation_pid" 2>/dev/null || true
-  wait "$simulation_pid" 2>/dev/null || true
+  stop_launch "$moveit_pid"
+  stop_launch "$simulation_pid"
 }
 trap cleanup EXIT
 
 controllers=""
 joint_state=""
-for attempt in $(seq 1 60); do
+for attempt in $(seq 1 30); do
   if ! kill -0 "$simulation_pid" 2>/dev/null; then
     cat "$simulation_log"
     cat "$controller_log"
     echo "Simulation launch exited before controllers became active" >&2
     exit 1
   fi
-  controllers="$(timeout 5s ros2 control list_controllers 2>&1 || true)"
+  controllers="$(timeout 4s ros2 control list_controllers 2>&1 || true)"
   printf '\nAttempt %s:\n%s\n' "$attempt" "$controllers" >>"$controller_log"
   if grep -qE 'arm_controller.*active' <<<"$controllers" && \
      grep -qE 'gripper_controller.*active' <<<"$controllers" && \
@@ -80,15 +97,15 @@ grep -q '^TRAJECTORY_SMOKE_PASS ' "$result_file" || {
 }
 printf 'tf_world_to_tool0=valid\ntrajectory_execution=passed\n' >>"$result_file"
 
-ros2 launch intelligent_arm_moveit_config move_group.launch.py use_rviz:=false >"$moveit_log" 2>&1 &
-moveit_pid=$!
-for attempt in $(seq 1 60); do
+start_launch "$moveit_log" ros2 launch intelligent_arm_moveit_config move_group.launch.py use_rviz:=false
+moveit_pid="$LAUNCH_PID"
+for attempt in $(seq 1 30); do
   if ! kill -0 "$moveit_pid" 2>/dev/null; then
     cat "$moveit_log"
     echo "move_group launch exited before its planning-scene service appeared" >&2
     exit 1
   fi
-  services="$(timeout 5s ros2 service list 2>/dev/null || true)"
+  services="$(timeout 4s ros2 service list 2>/dev/null || true)"
   if grep -Fxq '/get_planning_scene' <<<"$services"; then
     echo "MoveIt move_group exposes /get_planning_scene."
     printf 'move_group_planning_scene_service=available\n' >>"$result_file"
