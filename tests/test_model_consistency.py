@@ -47,7 +47,7 @@ class ModelConsistencyTests(unittest.TestCase):
         self.assertIsInstance(config['request_adapters'], list)
         self.assertTrue(config['request_adapters'])
         self.assertIsInstance(config['response_adapters'], list)
-        self.assertTrue(config['response_adapters'])
+        self.assertIn('default_planning_response_adapters/AddTimeOptimalParameterization', config['response_adapters'])
         self.assertIsInstance(config['planning_plugins'], list)
         self.assertIn('ompl_interface/OMPLPlanner', config['planning_plugins'])
 
