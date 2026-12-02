@@ -17,4 +17,12 @@ install(TARGETS kinematics_reference EXPORT export_kinematics_reference
 install(DIRECTORY include/ DESTINATION include)
 ament_export_targets(export_kinematics_reference HAS_LIBRARY_TARGET)
 ament_export_dependencies(Eigen3)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_kinematics_reference test/test_kinematics_reference.cpp)
+  target_link_libraries(test_kinematics_reference kinematics_reference)
+  target_compile_features(test_kinematics_reference PUBLIC cxx_std_17)
+endif()
+
 ament_package()

@@ -8,7 +8,7 @@ An incremental research and engineering workspace for vision-guided manipulation
 
 - A newly designed, primitive-geometry six-revolute-axis arm and two-jaw gripper in Xacro. It has joint bounds, inertial and collision geometry, and matching SRDF groups.
 - `ros2_control` position interfaces and joint state, arm trajectory and gripper trajectory controller configuration.
-- A Gazebo Harmonic world with a table and a physically simulated box; a launch file starts Gazebo, spawns the robot and activates controllers.
+- A Gazebo Harmonic world with a table and a physically simulated box; a launch file is authored to start Gazebo, spawn the robot and activate controllers (runtime smoke tests are now part of CI).
 - MoveIt 2 configuration for the same joint names, KDL kinematics and OMPL planner profiles for RRTConnect, RRTstar and PRM.
 - C++17/Eigen and NumPy reference implementations for FK, the geometric Jacobian, finite-difference comparison, a conservative 1.03 m reach upper bound, singularity diagnostics and rotation-matrix-to-quaternion conversion.
 - A custom `Manipulate` action definition and a benchmark CSV summarizer that refuses missing columns and reports only supplied trial rows.
@@ -73,7 +73,7 @@ ros2 control list_controllers
 ros2 topic echo /joint_states --once
 ```
 
-The MoveIt launch currently starts `move_group` and RViz but assumes simulation controllers are already available:
+The MoveIt launch is configured to start `move_group` and RViz but assumes simulation controllers are already available:
 
 ```bash
 ros2 launch intelligent_arm_moveit_config move_group.launch.py

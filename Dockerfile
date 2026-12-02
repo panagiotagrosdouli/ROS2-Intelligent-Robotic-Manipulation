@@ -8,9 +8,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 COPY ros2_ws/src ./ros2_ws/src
-RUN rosdep update && rosdep install --from-paths ros2_ws/src --ignore-src -r -y --rosdistro jazzy \
+COPY scripts ./scripts
+RUN if [[ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]]; then rosdep init; fi \
+    && rosdep update \
+    && rosdep install --from-paths ros2_ws/src --ignore-src -r -y --rosdistro jazzy \
     && source /opt/ros/jazzy/setup.bash \
-    && colcon build --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install
+    && colcon build --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install \
+    && colcon test --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install \
+    && colcon test-result --verbose \
+    && xacro ros2_ws/src/intelligent_arm_description/urdf/intelligent_arm.urdf.xacro use_gazebo:=true controllers_file:=/workspace/ros2_ws/src/intelligent_arm_bringup/config/ros2_controllers.yaml > /tmp/intelligent_arm.urdf \
+    && python3 scripts/validate_workspace.py
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]

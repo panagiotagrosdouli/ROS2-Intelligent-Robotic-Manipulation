@@ -1,0 +1,51 @@
+import math
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).parents[1]
+XACRO = ROOT / 'ros2_ws/src/intelligent_arm_description/urdf/intelligent_arm.urdf.xacro'
+SRDF = ROOT / 'ros2_ws/src/intelligent_arm_description/urdf/intelligent_arm.srdf'
+CONTROLLERS = ROOT / 'ros2_ws/src/intelligent_arm_bringup/config/ros2_controllers.yaml'
+
+
+class ModelConsistencyTests(unittest.TestCase):
+    def test_controlled_joints_match_controller_lists(self):
+        robot = ET.parse(XACRO).getroot()
+        urdf_joints = {j.attrib['name']: j for j in robot.findall('joint') if j.attrib.get('type') in {'revolute', 'prismatic'}}
+        expected_arm = [f'joint_{i}' for i in range(1, 7)]
+        expected_gripper = ['left_finger_joint', 'right_finger_joint']
+        with CONTROLLERS.open(encoding='utf-8') as stream:
+            config = yaml.safe_load(stream)
+        self.assertEqual(config['arm_controller']['ros__parameters']['joints'], expected_arm)
+        self.assertEqual(config['gripper_controller']['ros__parameters']['joints'], expected_gripper)
+        self.assertEqual(set(expected_arm + expected_gripper), set(urdf_joints))
+
+    def test_parallel_jaw_axes_move_toward_center(self):
+        robot = ET.parse(XACRO).getroot()
+        for name in ('left_finger_joint', 'right_finger_joint'):
+            joint = next(j for j in robot.findall('joint') if j.attrib.get('name') == name)
+            origin_y = float(joint.find('origin').attrib['xyz'].split()[1])
+            axis_y = float(joint.find('axis').attrib['xyz'].split()[1])
+            self.assertLess(origin_y * axis_y, 0.0, f'{name} positive displacement must point toward the center')
+            self.assertEqual(float(joint.find('limit').attrib['lower']), 0.0)
+            self.assertAlmostEqual(float(joint.find('limit').attrib['upper']), 0.035)
+
+    def test_srdf_open_and_closed_states_match_joint_axes(self):
+        srdf = ET.parse(SRDF).getroot()
+        states = {state.attrib['name']: state for state in srdf.findall('group_state') if state.attrib.get('group') == 'gripper'}
+        self.assertEqual(set(states), {'open', 'closed'})
+        for joint in ('left_finger_joint', 'right_finger_joint'):
+            self.assertEqual(float(next(j for j in states['open'].findall('joint') if j.attrib['name'] == joint).attrib['value']), 0.0)
+            self.assertAlmostEqual(float(next(j for j in states['closed'].findall('joint') if j.attrib['name'] == joint).attrib['value']), 0.035)
+
+    def test_srdf_and_moveit_copy_are_identical(self):
+        srdf = Path('ros2_ws/src/intelligent_arm_description/urdf/intelligent_arm.srdf').read_bytes()
+        moveit_srdf = Path('ros2_ws/src/intelligent_arm_moveit_config/config/intelligent_arm.srdf').read_bytes()
+        self.assertEqual(srdf, moveit_srdf)
+
+
+if __name__ == '__main__':
+    unittest.main()

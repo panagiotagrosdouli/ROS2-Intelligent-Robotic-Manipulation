@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="intelligent_arm">
   <xacro:property name="pi" value="3.141592653589793"/>
-  <xacro:arg name="use_gazebo" default="true"/>
+  <xacro:arg name="use_gazebo" default="false"/>
   <xacro:arg name="controllers_file" default=""/>
 
   <material name="arm_blue"><color rgba="0.16 0.38 0.68 1"/></material>
@@ -49,12 +49,13 @@
   <joint name="left_finger_joint" type="prismatic"><parent link="gripper_base"/><child link="left_finger"/><origin xyz="0.045 0.055 0"/><axis xyz="0 -1 0"/><limit lower="0" upper="0.035" effort="35" velocity="0.08"/><dynamics damping="0.1"/></joint>
   <joint name="right_finger_joint" type="prismatic"><parent link="gripper_base"/><child link="right_finger"/><origin xyz="0.045 -0.055 0"/><axis xyz="0 1 0"/><limit lower="0" upper="0.035" effort="35" velocity="0.08"/><dynamics damping="0.1"/></joint>
 
+  <xacro:macro name="control_joint" params="joint">
+    <joint name="${joint}"><command_interface name="position"/><state_interface name="position"/><state_interface name="velocity"/></joint>
+  </xacro:macro>
+
   <ros2_control name="IntelligentArmSystem" type="system">
     <hardware><plugin>gz_ros2_control/GazeboSimSystem</plugin></hardware>
-    <xacro:macro name="joint_interface" params="joint">
-      <joint name="${joint}"><command_interface name="position"/><state_interface name="position"/><state_interface name="velocity"/></joint>
-    </xacro:macro>
-    <xacro:joint_interface joint="joint_1"/><xacro:joint_interface joint="joint_2"/><xacro:joint_interface joint="joint_3"/><xacro:joint_interface joint="joint_4"/><xacro:joint_interface joint="joint_5"/><xacro:joint_interface joint="joint_6"/>
+    <xacro:control_joint joint="joint_1"/><xacro:control_joint joint="joint_2"/><xacro:control_joint joint="joint_3"/><xacro:control_joint joint="joint_4"/><xacro:control_joint joint="joint_5"/><xacro:control_joint joint="joint_6"/>
     <joint name="left_finger_joint"><command_interface name="position"><param name="min">0</param><param name="max">0.035</param></command_interface><state_interface name="position"/><state_interface name="velocity"/></joint>
     <joint name="right_finger_joint"><command_interface name="position"><param name="min">0</param><param name="max">0.035</param></command_interface><state_interface name="position"/><state_interface name="velocity"/></joint>
   </ros2_control>

@@ -1,4 +1,4 @@
-name: Offline validation
+name: Workspace validation
 
 on:
   push:
@@ -20,3 +20,12 @@ jobs:
       - run: python -m pytest -q
       - name: Parse ROS package XML and YAML
         run: python scripts/validate_workspace.py
+
+  ros2-build-and-simulation-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, test, and expand Xacro in the pinned ROS distribution
+        run: docker build --tag intelligent-arm-audit .
+      - name: Start headless Gazebo and verify ros2_control joints
+        run: docker run --rm intelligent-arm-audit bash -lc 'scripts/smoke_gazebo.sh'
