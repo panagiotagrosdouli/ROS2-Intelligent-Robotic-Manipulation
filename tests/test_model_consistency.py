@@ -91,6 +91,35 @@ class ModelConsistencyTests(unittest.TestCase):
             self.assertAlmostEqual(float(upper), model.upper[index])
             self.assertIn(f'joint_{index + 1}', moveit_limits)
 
+    def test_base_and_finger_inertias_match_their_primitive_geometry(self):
+        robot = ET.parse(XACRO).getroot()
+        links = {link.attrib['name']: link for link in robot.findall('link')}
+        expected = {
+            'base_link': (4.0, 'cylinder', (0.12, 0.16)),
+            'left_finger': (0.12, 'box', (0.07, 0.012, 0.055)),
+            'right_finger': (0.12, 'box', (0.07, 0.012, 0.055)),
+        }
+        for name, (mass, geometry, dimensions) in expected.items():
+            inertia = links[name].find('inertial/inertia').attrib
+            measured = [float(inertia[key]) for key in ('ixx', 'iyy', 'izz')]
+            if geometry == 'cylinder':
+                radius, length = dimensions
+                transverse = mass * (3.0 * radius**2 + length**2) / 12.0
+                axial = mass * radius**2 / 2.0
+                reference = [transverse, transverse, axial]
+            else:
+                x, y, z = dimensions
+                reference = [
+                    mass * (y**2 + z**2) / 12.0,
+                    mass * (x**2 + z**2) / 12.0,
+                    mass * (x**2 + y**2) / 12.0,
+                ]
+            for value, expected_value in zip(measured, reference):
+                self.assertAlmostEqual(value, expected_value, places=9, msg=name)
+            self.assertGreater(measured[0] + measured[1], measured[2], name)
+            self.assertGreater(measured[0] + measured[2], measured[1], name)
+            self.assertGreater(measured[1] + measured[2], measured[0], name)
+
     def test_srdf_and_moveit_copy_are_identical(self):
         srdf = Path('ros2_ws/src/intelligent_arm_description/urdf/intelligent_arm.srdf').read_bytes()
         moveit_srdf = Path('ros2_ws/src/intelligent_arm_moveit_config/config/intelligent_arm.srdf').read_bytes()
