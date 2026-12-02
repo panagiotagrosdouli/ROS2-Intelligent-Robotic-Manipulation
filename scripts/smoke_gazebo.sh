@@ -109,10 +109,17 @@ for attempt in $(seq 1 30); do
   if grep -Fxq '/get_planning_scene' <<<"$services"; then
     echo "MoveIt move_group exposes /get_planning_scene."
     printf 'move_group_planning_scene_service=available\n' >>"$result_file"
-    exit 0
+    break
   fi
   sleep 2
 done
-cat "$moveit_log"
-echo "Timed out waiting for MoveIt /get_planning_scene" >&2
-exit 1
+if ! grep -Fxq '/get_planning_scene' <<<"${services:-}"; then
+  cat "$moveit_log"
+  echo "Timed out waiting for MoveIt /get_planning_scene" >&2
+  exit 1
+fi
+INTELLIGENT_ARM_LOG_DIR="$log_dir" python3 scripts/moveit_motion_smoke.py 2>&1 | tee -a "$result_file" || {
+  cat "$moveit_log"
+  echo "MoveIt planning/execution smoke test failed" >&2
+  exit 1
+}

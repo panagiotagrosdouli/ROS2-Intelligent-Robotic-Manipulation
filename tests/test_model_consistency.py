@@ -40,6 +40,17 @@ class ModelConsistencyTests(unittest.TestCase):
         launch = (package / 'launch/move_group.launch.py').read_text(encoding='utf-8')
         self.assertIn("robot_description(file_path='urdf/intelligent_arm.urdf.xacro')", launch)
 
+    def test_moveit_ompl_adapter_parameters_are_string_arrays(self):
+        path = ROOT / 'ros2_ws/src/intelligent_arm_moveit_config/config/ompl_planning.yaml'
+        with path.open(encoding='utf-8') as stream:
+            config = yaml.safe_load(stream)
+        self.assertIsInstance(config['request_adapters'], list)
+        self.assertTrue(config['request_adapters'])
+        self.assertIsInstance(config['response_adapters'], list)
+        self.assertTrue(config['response_adapters'])
+        self.assertIsInstance(config['planning_plugins'], list)
+        self.assertIn('ompl_interface/OMPLPlanner', config['planning_plugins'])
+
     def test_control_macro_is_outside_ros2_control_block(self):
         robot = ET.parse(XACRO).getroot()
         control = robot.find('ros2_control')
