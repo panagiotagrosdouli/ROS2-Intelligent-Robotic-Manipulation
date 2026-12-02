@@ -11,8 +11,8 @@ TEST(SixDofKinematics, ZeroConfigurationMatchesUrdfOrigins) {
   const SixDofKinematics model;
   const SixDofKinematics::JointVector q = SixDofKinematics::JointVector::Zero();
   const auto pose = model.forward(q);
-  EXPECT_TRUE(pose.block<3, 1>(0, 3).isApprox(Eigen::Vector3d(0.87, 0.0, 0.16), 1e-12));
-  EXPECT_TRUE(pose.block<3, 3>(0, 0).isApprox(Eigen::Matrix3d::Identity(), 1e-12));
+  EXPECT_TRUE((pose.block<3, 1>(0, 3).isApprox(Eigen::Vector3d(0.87, 0.0, 0.16), 1e-12)));
+  EXPECT_TRUE((pose.block<3, 3>(0, 0).isApprox(Eigen::Matrix3d::Identity(), 1e-12)));
 }
 
 TEST(SixDofKinematics, PositionJacobianMatchesFiniteDifferences) {
