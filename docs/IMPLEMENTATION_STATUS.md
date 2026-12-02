@@ -100,11 +100,11 @@ bash -n scripts/smoke_gazebo.sh
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-cd ros2_ws
-rosdep install --from-paths src --ignore-src -r -y --rosdistro jazzy
-colcon build --symlink-install
-colcon test
-colcon test-result --verbose
+rosdep install --from-paths ros2_ws/src --ignore-src -r -y --rosdistro jazzy
+colcon build --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install
+source ros2_ws/install/setup.bash
+colcon test --event-handlers console_direct+ --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install
+colcon test-result --test-result-base ros2_ws/build --verbose
 ```
 
 ### Docker build and Gazebo controller/joint-state smoke test
