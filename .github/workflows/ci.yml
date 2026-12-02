@@ -28,4 +28,4 @@ jobs:
       - name: Build, test, and expand Xacro in the pinned ROS distribution
         run: docker build --tag intelligent-arm-audit .
       - name: Verify Gazebo controllers, joint states, and MoveIt planning-scene service
-        run: docker run --rm intelligent-arm-audit bash -lc 'scripts/smoke_gazebo.sh'
+        run: docker run --rm intelligent-arm-audit bash -lc 'bash scripts/smoke_gazebo.sh'
