@@ -1,6 +1,6 @@
 # Engineering audit and implementation status
 
-This audit reflects source at commit `eb20458` plus the current working tree, including fixes awaiting CI. It separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
+This audit reflects source at commit `211528c`. It separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
 
 ## 1. Fully implemented components
 
@@ -25,7 +25,7 @@ Verified in the current local working tree:
 Verified remotely:
 
 - GitHub Actions offline job, including `unittest`, `pytest`, and XML/YAML validation, passed at commit `84662be`.
-- The ROS Docker job at `84662be` installed dependencies and reached `colcon`; it failed compiling the GTest source because commas in Eigen template arguments were parsed as macro argument separators. The assertions were parenthesized at `eb20458`. A package inventory also found that the MoveIt configuration directory had no `package.xml`, build file, or installed URDF path. A manifest and install rules were added in the current working tree. Neither fix has completed a remote ROS build yet; no successful ROS build or simulator result is claimed.
+- The ROS Docker job at `84662be` installed dependencies and reached `colcon`; it failed compiling the GTest source because commas in Eigen template arguments were parsed as macro argument separators. The assertions were parenthesized at `eb20458`. A package inventory also found that the MoveIt configuration directory had no `package.xml`, build file, or installed URDF path. A manifest and install rules were added in commit `211528c`. Neither fix has completed a remote ROS build yet; no successful ROS build or simulator result is claimed.
 
 Not yet verified: C++ compilation/GTests after the assertion fix, complete colcon workspace build including the newly registered MoveIt package, Xacro expansion, MoveIt launch configuration load, Docker build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check.
 
@@ -67,8 +67,8 @@ All ten requested package names exist. Several are metadata-only at present:
 ### Launch files
 
 - `intelligent_arm_bringup/display.launch.py`: starts robot_state_publisher, joint_state_publisher GUI, RViz. Unverified.
-- `intelligent_arm_gazebo/simulation.launch.py`: starts Gazebo, robot_state_publisher, spawns the robot, then spawns the state and trajectory controllers; can disable RViz and request headless Gazebo. The smoke script checks controller activity, all eight joint names in `/joint_states`, then starts MoveIt without RViz and checks for `/get_planning_scene`. Unverified until the job passes. The source checkout was missing a ROS manifest/build file and installed robot-description path for this package; these were added in the current working tree.
-- `intelligent_arm_moveit_config/move_group.launch.py`: starts move_group and, by default, RViz. It expects the simulation, robot TF, joint states, and controller action servers to be running in another launch. The headless smoke path disables RViz. No MoveIt plan or execution has been verified.
+- `intelligent_arm_gazebo/simulation.launch.py`: starts Gazebo, robot_state_publisher, spawns the robot, then spawns the state and trajectory controllers; can disable RViz and request headless Gazebo. The smoke script checks controller activity, all eight joint names in `/joint_states`, then starts MoveIt without RViz and checks for `/get_planning_scene`. Unverified until the job passes.
+- `intelligent_arm_moveit_config/move_group.launch.py`: starts move_group and, by default, RViz. It expects the simulation, robot TF, joint states, and controller action servers to be running in another launch. The headless smoke path disables RViz. A ROS manifest, build file and installed robot-description path were added in commit `211528c`. No MoveIt plan or execution has been verified.
 
 ## 5. Remaining technical limitations
 
