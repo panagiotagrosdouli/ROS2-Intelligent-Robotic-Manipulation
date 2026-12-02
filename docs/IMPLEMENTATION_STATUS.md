@@ -25,7 +25,7 @@ Verified in the current local working tree:
 Verified remotely:
 
 - GitHub Actions offline job, including `unittest`, `pytest`, and XML/YAML validation, passed at commit `84662be`.
-- The ROS Docker job at `84662be` found a GTest macro compile error, fixed at `eb20458`. The job at `211528c` then discovered all ten packages and compiled them, but `colcon test` failed: one C++ test retained an Eigen expression referring to a temporary matrix, and the empty perception package registered no tests. The C++ test now stores an evaluated matrix; an import smoke test was added for perception. CI now streams CTest output for diagnosis. These fixes have not completed a remote ROS build yet; no successful ROS build or simulator result is claimed.
+- The ROS Docker job at `84662be` found a GTest macro compile error, fixed at `eb20458`. The job at `211528c` then discovered all ten packages and compiled them, but `colcon test` failed: one C++ test retained an Eigen expression referring to a temporary matrix, and the empty perception package registered no tests. The C++ test now stores an evaluated matrix; an import smoke test was added for perception. At `0a74bb5`, offline `unittest` passed but pytest found that the smoke test did not add its source root to `sys.path`. That path is now inserted explicitly and the smoke function passes locally. CI now streams CTest output for diagnosis. No successful current ROS build or simulator result is claimed.
 
 Not yet verified: C++ GTests after the Eigen lifetime fix, complete colcon test suite, Xacro expansion, MoveIt configuration launch, Docker build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check. The ROS build reached and compiled all ten packages at `211528c`.
 
@@ -91,6 +91,7 @@ python3 -m unittest discover -s tests -v
 python3 -m pytest -q
 python3 scripts/validate_workspace.py
 python3 -m compileall -q ros2_ws/src scripts tests
+PYTHONPATH=ros2_ws/src/intelligent_arm_perception python3 -m pytest -q ros2_ws/src/intelligent_arm_perception/test
 bash -n scripts/smoke_gazebo.sh
 ```
 
