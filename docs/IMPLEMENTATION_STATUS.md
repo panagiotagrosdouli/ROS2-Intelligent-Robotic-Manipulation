@@ -1,13 +1,13 @@
 # Engineering audit and implementation status
 
-This audit reflects source at commit `211528c`. It separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
+This audit reflects source at commit `607ceda` plus the current fixes awaiting ROS CI. It separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
 
 ## 1. Fully implemented components
 
 “Fully implemented” here means the component’s stated, bounded function exists in source; it does not imply ROS runtime validation.
 
 - Python six-axis forward kinematics, geometric Jacobian, finite-difference Jacobian, reach upper bound, spatial-Jacobian condition diagnostic and rotation-matrix-to-quaternion conversion in `intelligent_arm_grasp_planner`.
-- C++17/Eigen implementation of the same FK/Jacobian/diagnostic core and three GTest cases. Compilation and execution of those GTests are pending the ROS Docker job.
+- C++17/Eigen implementation of the same FK/Jacobian/diagnostic core and three GTest cases. It compiled at `211528c`, but one GTest failed because the test held an Eigen expression referring to a temporary. The test now evaluates the matrix into owned storage and awaits rerun.
 - CSV summarizer that validates required columns and reports only rows present in the input; it does not synthesize trials or metrics.
 - Offline model-invariant checks for controller joint membership, URDF/Python position-limit agreement, inward gripper motion, SRDF open/closed state values, and identical SRDF copies.
 - ROS interface definitions: `Manipulate.action`, `DetectedObject.msg`, and `ResetScene.srv`. These define types only; they do not create running servers or publishers.
@@ -25,9 +25,9 @@ Verified in the current local working tree:
 Verified remotely:
 
 - GitHub Actions offline job, including `unittest`, `pytest`, and XML/YAML validation, passed at commit `84662be`.
-- The ROS Docker job at `84662be` installed dependencies and reached `colcon`; it failed compiling the GTest source because commas in Eigen template arguments were parsed as macro argument separators. The assertions were parenthesized at `eb20458`. A package inventory also found that the MoveIt configuration directory had no `package.xml`, build file, or installed URDF path. A manifest and install rules were added in commit `211528c`. Neither fix has completed a remote ROS build yet; no successful ROS build or simulator result is claimed.
+- The ROS Docker job at `84662be` found a GTest macro compile error, fixed at `eb20458`. The job at `211528c` then discovered all ten packages and compiled them, but `colcon test` failed: one C++ test retained an Eigen expression referring to a temporary matrix, and the empty perception package registered no tests. The C++ test now stores an evaluated matrix; an import smoke test was added for perception. CI now streams CTest output for diagnosis. These fixes have not completed a remote ROS build yet; no successful ROS build or simulator result is claimed.
 
-Not yet verified: C++ compilation/GTests after the assertion fix, complete colcon workspace build including the newly registered MoveIt package, Xacro expansion, MoveIt launch configuration load, Docker build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check.
+Not yet verified: C++ GTests after the Eigen lifetime fix, complete colcon test suite, Xacro expansion, MoveIt configuration launch, Docker build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check. The ROS build reached and compiled all ten packages at `211528c`.
 
 ## 3. Partially implemented components
 
@@ -52,7 +52,7 @@ All ten requested package names exist. Several are metadata-only at present:
 
 - `intelligent_arm_controller`: empty CMake package; no C++ source or action server.
 - `intelligent_arm_task_constructor`: empty CMake package; no MTC stages.
-- `intelligent_arm_perception`: Python package marker only; no node implementation.
+- `intelligent_arm_perception`: Python package marker and import smoke test only; no node implementation.
 - `intelligent_arm_grasp_planner`: FK/Jacobian library only; despite the package name, no grasp planner exists.
 
 ### Topics, services, actions, and TF
@@ -112,7 +112,7 @@ docker build --tag intelligent-arm-audit .
 docker run --rm intelligent-arm-audit bash -lc 'scripts/smoke_gazebo.sh'
 ```
 
-The Docker build runs `colcon build`, `colcon test`, Xacro expansion, both launch-file `--show-args` checks, and static validation. It now discovers all ten ROS packages, including the newly packaged MoveIt configuration. The smoke script launches headless Gazebo and waits for all three controllers plus all eight names on `/joint_states`, then launches MoveIt and waits for `/get_planning_scene`. These steps are not yet verified successfully.
+The Docker build runs `colcon build`, `colcon test` with direct test output, Xacro expansion, both launch-file `--show-args` checks, and static validation. It now discovers all ten ROS packages, including the newly packaged MoveIt configuration. The smoke script launches headless Gazebo and waits for all three controllers plus all eight names on `/joint_states`, then launches MoveIt and waits for `/get_planning_scene`. These steps are not yet verified successfully.
 
 ### Interactive simulation and MoveIt launches
 

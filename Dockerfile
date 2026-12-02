@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && source /opt/ros/jazzy/setup.bash \
     && colcon build --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install \
     && source ros2_ws/install/setup.bash \
-    && colcon test --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install \
+    && colcon test --event-handlers console_direct+ --base-paths ros2_ws/src --build-base ros2_ws/build --install-base ros2_ws/install \
     && colcon test-result --test-result-base ros2_ws/build --verbose \
     && ros2 launch intelligent_arm_gazebo simulation.launch.py --show-args \
     && ros2 launch intelligent_arm_moveit_config move_group.launch.py --show-args \

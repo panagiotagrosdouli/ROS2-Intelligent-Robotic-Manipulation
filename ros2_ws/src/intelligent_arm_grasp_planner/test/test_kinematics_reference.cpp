@@ -19,7 +19,7 @@ TEST(SixDofKinematics, PositionJacobianMatchesFiniteDifferences) {
   const SixDofKinematics model;
   SixDofKinematics::JointVector q;
   q << 0.2, -0.4, 0.5, -0.2, 0.3, 0.1;
-  const auto analytical = model.jacobian(q).topRows<3>();
+  const Eigen::Matrix<double, 3, 6> analytical = model.jacobian(q).topRows<3>();
   Eigen::Matrix<double, 3, 6> numerical;
   constexpr double epsilon = 1e-7;
   for (Eigen::Index i = 0; i < 6; ++i) {
