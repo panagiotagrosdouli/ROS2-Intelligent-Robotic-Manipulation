@@ -1,13 +1,13 @@
 # Engineering audit and implementation status
 
-This audit reflects source at commit `080eb4d` plus the audit-ledger update in the current change. It separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
+This audit reflects source at commit `080eb4d` plus the perception test-discovery fix and audit updates now awaiting CI. It separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
 
 ## 1. Fully implemented components
 
 “Fully implemented” here means the component’s stated, bounded function exists in source; it does not imply ROS runtime validation.
 
 - Python six-axis forward kinematics, geometric Jacobian, finite-difference Jacobian, reach upper bound, spatial-Jacobian condition diagnostic and rotation-matrix-to-quaternion conversion in `intelligent_arm_grasp_planner`.
-- C++17/Eigen implementation of the same FK/Jacobian/diagnostic core and three GTest cases. It compiled at `211528c`, but one GTest failed because the test held an Eigen expression referring to a temporary. The test now evaluates the matrix into owned storage and awaits rerun.
+- C++17/Eigen implementation of the same FK/Jacobian/diagnostic core and three GTest cases. It compiled at `211528c`; all three GTest cases passed in the ROS Docker run at `0a74bb5` after fixing a dangling Eigen expression in the test.
 - CSV summarizer that validates required columns and reports only rows present in the input; it does not synthesize trials or metrics.
 - Offline model-invariant checks for controller joint membership, URDF/Python position-limit agreement, inward gripper motion, SRDF open/closed state values, and identical SRDF copies.
 - ROS interface definitions: `Manipulate.action`, `DetectedObject.msg`, and `ResetScene.srv`. These define types only; they do not create running servers or publishers.
@@ -26,9 +26,9 @@ Verified in the current local working tree and latest offline CI at `080eb4d`:
 Verified remotely:
 
 - GitHub Actions offline job, including `unittest`, `pytest`, and XML/YAML validation, passed at commit `84662be`.
-- The ROS Docker job at `84662be` found a GTest macro compile error, fixed at `eb20458`. At `211528c`, `colcon build` compiled all ten packages. Its `colcon test` then failed: one C++ test held an Eigen expression referring to a temporary matrix, and the empty perception package registered no tests. The C++ test now stores an evaluated matrix; perception has an import smoke test. At `0a74bb5`, offline pytest found that this smoke test did not add its source root to `sys.path`; that path is now inserted explicitly. The offline job at `080eb4d` passed, including pytest. CI streams CTest output for diagnosis. The current ROS/Docker rerun has not completed; no ROS test or simulator smoke success is claimed.
+- The ROS Docker job at `84662be` found a GTest macro compile error, fixed at `eb20458`. At `211528c`, `colcon build` compiled all ten packages. Its `colcon test` then failed: one C++ test held an Eigen expression referring to a temporary matrix, and the perception scaffold registered no tests. At `0a74bb5`, after fixing the Eigen expression, the C++ GTest binary passed all three cases. The package test still was not discovered because it was in `test/`; the import smoke test now follows the `ament_python` `tests/` layout and declares pytest test dependencies. At `0a74bb5`, offline pytest also found a missing source path; that path is inserted explicitly and the offline job at `080eb4d` passed. The newest test-layout fix awaits `colcon test`. CI streams CTest output. No full ROS test-suite or simulator smoke success is claimed.
 
-Not yet verified: C++ GTests after the Eigen lifetime fix, full `colcon test` suite, Xacro expansion, MoveIt configuration launch, complete Docker image build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check. `colcon build` for all ten packages passed at `211528c`.
+Not yet verified: complete `colcon test` suite after correcting perception test discovery, Xacro expansion, MoveIt configuration launch, complete Docker image build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check. `colcon build` for all ten packages passed at `211528c`.
 
 ## 3. Partially implemented components
 
@@ -92,7 +92,7 @@ python3 -m unittest discover -s tests -v
 python3 -m pytest -q
 python3 scripts/validate_workspace.py
 python3 -m compileall -q ros2_ws/src scripts tests
-PYTHONPATH=ros2_ws/src/intelligent_arm_perception python3 -m pytest -q ros2_ws/src/intelligent_arm_perception/test
+PYTHONPATH=ros2_ws/src/intelligent_arm_perception python3 -m pytest -q ros2_ws/src/intelligent_arm_perception/tests
 bash -n scripts/smoke_gazebo.sh
 ```
 
