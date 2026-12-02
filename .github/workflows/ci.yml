@@ -27,5 +27,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build, test, and expand Xacro in the pinned ROS distribution
         run: docker build --tag intelligent-arm-audit .
-      - name: Verify Gazebo controllers, joint states, and MoveIt planning-scene service
-        run: docker run --rm intelligent-arm-audit bash -lc 'bash scripts/smoke_gazebo.sh'
+      - name: Verify Gazebo controllers, TF, measured trajectory execution, and MoveIt startup
+        run: |
+          mkdir -p "${RUNNER_TEMP}/intelligent-arm-smoke"
+          docker run --rm \
+            --volume "${RUNNER_TEMP}/intelligent-arm-smoke:/workspace/artifacts" \
+            --env INTELLIGENT_ARM_LOG_DIR=/workspace/artifacts \
+            intelligent-arm-audit bash -lc 'bash scripts/smoke_gazebo.sh'
+      - name: Upload simulator verification logs and measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: intelligent-arm-simulator-smoke
+          path: ${{ runner.temp }}/intelligent-arm-smoke
+          if-no-files-found: warn

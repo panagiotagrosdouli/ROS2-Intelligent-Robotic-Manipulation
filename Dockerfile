@@ -8,7 +8,7 @@ RUN chmod +x /workspace/scripts/smoke_gazebo.sh
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-colcon-common-extensions python3-rosdep python3-numpy python3-pytest \
     ros-jazzy-ros-gz ros-jazzy-gz-ros2-control ros-jazzy-ros2-controllers \
-    ros-jazzy-moveit ros-jazzy-moveit-task-constructor-core \
+    ros-jazzy-moveit ros-jazzy-moveit-task-constructor-core ros-jazzy-control-msgs \
     && if [[ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]]; then rosdep init; fi \
     && rosdep update \
     && rosdep install --from-paths ros2_ws/src --ignore-src -r -y --rosdistro jazzy \
