@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<package format="3"><name>intelligent_arm_grasp_planner</name><version>0.1.0</version><description>Geometric grasp ranking foundations and six-axis reference kinematics in C++17 and Python.</description><maintainer email="maintainer@example.com">Intelligent Arm Contributors</maintainer><license>BSD-3-Clause</license><buildtool_depend>ament_cmake</buildtool_depend><buildtool_depend>ament_cmake_python</buildtool_depend><depend>eigen</depend><exec_depend>python3-numpy</exec_depend><export><build_type>ament_cmake</build_type></export></package>

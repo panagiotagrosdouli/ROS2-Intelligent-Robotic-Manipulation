@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.8)
+project(intelligent_arm_benchmark)
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY scripts scenarios DESTINATION share/${PROJECT_NAME})
+ament_package()

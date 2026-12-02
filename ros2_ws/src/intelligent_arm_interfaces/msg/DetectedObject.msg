@@ -1,0 +1,5 @@
+string object_id
+geometry_msgs/PoseWithCovariance pose
+string reference_frame
+bool orientation_observed
+float32 detection_confidence

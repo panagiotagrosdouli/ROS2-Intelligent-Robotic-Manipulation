@@ -1,0 +1,8 @@
+# Scenario definition only. Results must come from recorded simulator executions.
+scenario: single_object_baseline
+seed: 17
+object_count: 1
+obstacle_count: 0
+pose_noise_std_m: 0.0
+occlusion_fraction: 0.0
+trials: 50
