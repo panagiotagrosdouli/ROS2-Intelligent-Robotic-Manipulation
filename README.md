@@ -12,9 +12,9 @@ An incremental research and engineering workspace for vision-guided manipulation
 - MoveIt 2 configuration for the same joint names, KDL kinematics and OMPL planner profiles for RRTConnect, RRTstar and PRM.
 - C++17/Eigen and NumPy reference implementations for FK, the geometric Jacobian, finite-difference comparison, a conservative 1.03 m reach upper bound, singularity diagnostics and rotation-matrix-to-quaternion conversion.
 - A custom `Manipulate` action definition and a benchmark CSV summarizer that refuses missing columns and reports only supplied trial rows.
-- Offline tests and GitHub Actions for the mathematical reference and report tooling.
+- Offline tests and GitHub Actions configured for a ROS 2 Docker build, package tests, and a headless Gazebo/MoveIt startup smoke check. The ROS job has not passed yet.
 
-The main branch of the private reference repository was an initialization README. Its `feature/complete-intelligent-arm-framework` branch contains a tested four-DOF mathematical core. This repository is independently structured and adapts the focus to a six-DOF ROS 2 arm; no code has been added to the reference repository.
+The main branch of the reference repository was an initialization README. Its `feature/complete-intelligent-arm-framework` branch contains a tested four-DOF mathematical core. This repository is independently structured and adapts the focus to a six-DOF ROS 2 arm; no code has been added to the reference repository.
 
 ## Not implemented yet
 
