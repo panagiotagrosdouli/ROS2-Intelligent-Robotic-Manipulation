@@ -78,6 +78,14 @@ class ModelConsistencyTests(unittest.TestCase):
             self.assertEqual(float(joint.find('limit').attrib['lower']), 0.0)
             self.assertAlmostEqual(float(joint.find('limit').attrib['upper']), 0.035)
 
+    def test_gripper_mount_clears_the_wrist_collision_geometry(self):
+        robot = ET.parse(XACRO).getroot()
+        mount = next(joint for joint in robot.findall('joint') if joint.attrib.get('name') == 'tool0_to_gripper')
+        mount_x = float(mount.find('origin').attrib['xyz'].split()[0])
+        gripper_box = robot.find("link[@name='gripper_base']/collision/geometry/box")
+        half_box_x = float(gripper_box.attrib['size'].split()[0]) / 2.0
+        self.assertGreater(mount_x - half_box_x, 0.0, 'gripper base must start beyond the tool0 mounting plane')
+
     def test_srdf_open_and_closed_states_match_joint_axes(self):
         srdf = ET.parse(SRDF).getroot()
         states = {state.attrib['name']: state for state in srdf.findall('group_state') if state.attrib.get('group') == 'gripper'}
