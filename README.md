@@ -32,7 +32,7 @@ ros2_ws/src/
 ├── intelligent_arm_moveit_config      # MoveIt, KDL, OMPL configuration
 ├── intelligent_arm_interfaces         # Manipulate action and perception messages
 ├── intelligent_arm_perception         # planned RGB-D pipeline
-├── intelligent_arm_grasp_planner      # Python kinematics reference; grasp ranking planned
+├── intelligent_arm_grasp_planner      # C++17/Eigen + Python kinematics; grasp ranking planned
 ├── intelligent_arm_task_constructor  # planned MTC stages
 ├── intelligent_arm_controller        # planned C++ manipulation action server
 └── intelligent_arm_benchmark          # measured-run CSV report utility

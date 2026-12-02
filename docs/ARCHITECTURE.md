@@ -12,7 +12,7 @@ flowchart TD
   trials["Recorded trial CSV"] --> report["Benchmark summarizer"]
 ```
 
-The URDF is the intended source of truth for names, origins and physical limits. SRDF and MoveIt configuration must refer to the same links and joints. Gazebo uses the `gz_ros2_control` system plugin, while MoveIt sends FollowJointTrajectory goals to the two controllers. The `Manipulate` action is only an interface definition at this stage; the action-server block is planned work.
+The SDF table is centered at x=0.45 m with its top at z=0.40 m so it extends under the arm base at x=0. The URDF is the intended source of truth for names, origins and physical limits. SRDF and MoveIt configuration must refer to the same links and joints. Gazebo uses the `gz_ros2_control` system plugin, while MoveIt sends FollowJointTrajectory goals to the two controllers. The `Manipulate` action is only an interface definition at this stage; the action-server block is planned work.
 
 ## Frame conventions
 
