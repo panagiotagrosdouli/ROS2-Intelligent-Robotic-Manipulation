@@ -16,6 +16,30 @@ MOVEIT_LIMITS = ROOT / 'ros2_ws/src/intelligent_arm_moveit_config/config/joint_l
 
 
 class ModelConsistencyTests(unittest.TestCase):
+    def test_every_requested_ros_package_has_manifest_and_build_file(self):
+        expected = {
+            'intelligent_arm_description', 'intelligent_arm_bringup', 'intelligent_arm_gazebo',
+            'intelligent_arm_moveit_config', 'intelligent_arm_interfaces', 'intelligent_arm_perception',
+            'intelligent_arm_grasp_planner', 'intelligent_arm_task_constructor',
+            'intelligent_arm_controller', 'intelligent_arm_benchmark',
+        }
+        source = ROOT / 'ros2_ws/src'
+        found = set()
+        for manifest in source.glob('*/package.xml'):
+            package = ET.parse(manifest).getroot().findtext('name')
+            found.add(package)
+            self.assertTrue((manifest.parent / 'CMakeLists.txt').is_file() or (manifest.parent / 'setup.py').is_file(), package)
+        self.assertEqual(found, expected)
+
+    def test_moveit_package_installs_the_referenced_robot_description(self):
+        package = ROOT / 'ros2_ws/src/intelligent_arm_moveit_config'
+        manifest = ET.parse(package / 'package.xml').getroot()
+        self.assertEqual(manifest.findtext('name'), 'intelligent_arm_moveit_config')
+        cmake = (package / 'CMakeLists.txt').read_text(encoding='utf-8')
+        self.assertIn('../intelligent_arm_description/urdf', cmake)
+        launch = (package / 'launch/move_group.launch.py').read_text(encoding='utf-8')
+        self.assertIn("robot_description(file_path='urdf/intelligent_arm.urdf.xacro')", launch)
+
     def test_control_macro_is_outside_ros2_control_block(self):
         robot = ET.parse(XACRO).getroot()
         control = robot.find('ros2_control')

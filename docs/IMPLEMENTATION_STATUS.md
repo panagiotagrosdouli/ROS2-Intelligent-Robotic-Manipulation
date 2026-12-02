@@ -1,6 +1,6 @@
 # Engineering audit and implementation status
 
-This status separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
+This audit reflects source at commit `eb20458` plus the current working tree, including fixes awaiting CI. It separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
 
 ## 1. Fully implemented components
 
@@ -17,7 +17,7 @@ This status separates source-level implementation from execution evidence. A pac
 
 Verified in the current local working tree:
 
-- `python3 -m unittest discover -s tests -v`: **12 tests passed**.
+- `python3 -m unittest discover -s tests -v`: **14 tests passed**, including checks that all ten requested package manifests/build files exist and that MoveIt installs its referenced robot description.
 - `python3 scripts/validate_workspace.py`: package XML, Xacro/SRDF/SDF XML syntax and ROS YAML parse checks passed.
 - `python3 -m compileall -q ros2_ws/src scripts tests`: Python syntax compilation passed.
 - `bash -n scripts/smoke_gazebo.sh`: shell syntax passed.
@@ -25,9 +25,9 @@ Verified in the current local working tree:
 Verified remotely:
 
 - GitHub Actions offline job, including `unittest`, `pytest`, and XML/YAML validation, passed at commit `84662be`.
-- The ROS Docker job at `84662be` installed dependencies and reached `colcon`; it failed compiling the GTest source because commas in Eigen template arguments were parsed as macro argument separators. The assertions were parenthesized in the working tree. This fix has not yet been rerun remotely, so no successful ROS build or simulator result is claimed.
+- The ROS Docker job at `84662be` installed dependencies and reached `colcon`; it failed compiling the GTest source because commas in Eigen template arguments were parsed as macro argument separators. The assertions were parenthesized at `eb20458`. A package inventory also found that the MoveIt configuration directory had no `package.xml`, build file, or installed URDF path. A manifest and install rules were added in the current working tree. Neither fix has completed a remote ROS build yet; no successful ROS build or simulator result is claimed.
 
-Not yet verified: C++ compilation/GTests after the assertion fix, complete colcon workspace build, Xacro expansion, MoveIt launch configuration load, Docker build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check.
+Not yet verified: C++ compilation/GTests after the assertion fix, complete colcon workspace build including the newly registered MoveIt package, Xacro expansion, MoveIt launch configuration load, Docker build, Gazebo startup, controller activation, `/joint_states` smoke test, or the `/get_planning_scene` smoke check.
 
 ## 3. Partially implemented components
 
@@ -36,7 +36,7 @@ Not yet verified: C++ compilation/GTests after the assertion fix, complete colco
 | `intelligent_arm_description` | Primitive-geometry six-axis URDF/Xacro, joint and gripper limits, inertials, collisions, SRDF groups/states | Xacro expansion and URDF/SRDF model loading have not yet passed the ROS build job; geometry is not calibrated to a commercial arm |
 | `intelligent_arm_bringup` | Controller parameters and a display launch | GUI launch untested; no hardware bringup or safety layer |
 | `intelligent_arm_gazebo` | SDF table and falling/gravity-enabled box; launch starts Gazebo, robot_state_publisher, entity spawn, controller spawners; headless mode added | Gazebo startup, model insertion, controller readiness and simulated `/joint_states` await the Docker smoke run; no RGB-D camera sensor is present |
-| `intelligent_arm_moveit_config` | SRDF copy, KDL plugin selection, OMPL profiles, MoveIt controller mapping and MoveGroup/RViz launch | No planning-scene object synchronization, no MoveIt plan/execute run, no collision rejection test, no verified trajectory execution |
+| `intelligent_arm_moveit_config` | ROS package manifest/build rules, installed shared URDF, SRDF, KDL plugin selection, OMPL profiles, controller mapping and MoveGroup/RViz launch | MoveIt configuration loading and launch remain unverified; no planning-scene object synchronization, no MoveIt plan/execute run, no collision rejection test, no verified trajectory execution |
 | `intelligent_arm_grasp_planner` | Kinematics reference only | No grasp candidate generation/ranking, IK solver, uncertainty model, feasibility scoring, or ROS node |
 | `intelligent_arm_interfaces` | Action/message/service definitions | No node implements `Manipulate`, publishes `DetectedObject`, or serves `ResetScene` |
 | `intelligent_arm_benchmark` | Scenario YAML and CSV summary script | No runner, data logger, planner comparison harness, plots, or measured experiment results |
@@ -67,7 +67,7 @@ All ten requested package names exist. Several are metadata-only at present:
 ### Launch files
 
 - `intelligent_arm_bringup/display.launch.py`: starts robot_state_publisher, joint_state_publisher GUI, RViz. Unverified.
-- `intelligent_arm_gazebo/simulation.launch.py`: starts Gazebo, robot_state_publisher, spawns the robot, then spawns the state and trajectory controllers; can disable RViz and request headless Gazebo. The new CI smoke script checks controller activity, all eight joint names in `/joint_states`, then starts MoveIt without RViz and checks for `/get_planning_scene`. Unverified until the job passes.
+- `intelligent_arm_gazebo/simulation.launch.py`: starts Gazebo, robot_state_publisher, spawns the robot, then spawns the state and trajectory controllers; can disable RViz and request headless Gazebo. The smoke script checks controller activity, all eight joint names in `/joint_states`, then starts MoveIt without RViz and checks for `/get_planning_scene`. Unverified until the job passes. The source checkout was missing a ROS manifest/build file and installed robot-description path for this package; these were added in the current working tree.
 - `intelligent_arm_moveit_config/move_group.launch.py`: starts move_group and, by default, RViz. It expects the simulation, robot TF, joint states, and controller action servers to be running in another launch. The headless smoke path disables RViz. No MoveIt plan or execution has been verified.
 
 ## 5. Remaining technical limitations
@@ -112,7 +112,7 @@ docker build --tag intelligent-arm-audit .
 docker run --rm intelligent-arm-audit bash -lc 'scripts/smoke_gazebo.sh'
 ```
 
-The Docker build runs `colcon build`, `colcon test`, Xacro expansion, both launch-file `--show-args` checks, and static validation. The smoke script launches headless Gazebo and waits for all three controllers plus all eight names on `/joint_states`, then launches MoveIt and waits for `/get_planning_scene`. These steps are not yet verified successfully.
+The Docker build runs `colcon build`, `colcon test`, Xacro expansion, both launch-file `--show-args` checks, and static validation. It now discovers all ten ROS packages, including the newly packaged MoveIt configuration. The smoke script launches headless Gazebo and waits for all three controllers plus all eight names on `/joint_states`, then launches MoveIt and waits for `/get_planning_scene`. These steps are not yet verified successfully.
 
 ### Interactive simulation and MoveIt launches
 
