@@ -89,6 +89,12 @@ class MoveItMotionSmoke(Node):
             raise RuntimeError(f'MoveIt planning failed with error code {response.error_code.val}')
         if not response.trajectory.joint_trajectory.points:
             raise RuntimeError('MoveIt returned a successful result with an empty trajectory')
+        points = response.trajectory.joint_trajectory.points
+        self.get_logger().info(
+            'MoveIt planned trajectory: '
+            f'joints={response.trajectory.joint_trajectory.joint_names} '
+            f'points={len(points)} first={points[0]} last={points[-1]}'
+        )
 
         execute = ExecuteTrajectory.Goal()
         execute.trajectory = response.trajectory

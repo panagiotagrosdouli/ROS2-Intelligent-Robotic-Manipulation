@@ -2,17 +2,17 @@
 
 An incremental research and engineering workspace for vision-guided manipulation with a six-axis arm, RGB-D perception, MoveIt 2, Gazebo Harmonic and ROS 2 control.
 
-> **Project status:** initial simulation/control baseline and offline kinematics reference. The repository does not yet implement autonomous detection-to-place behavior. ROS 2, Gazebo and MoveIt execution have not been verified in this authoring environment. No successful pick, benchmark, screenshot or video is claimed.
+> **Project status:** CI built all ten ROS packages and ran a headless Gazebo smoke test. The arm spawned, all three controllers activated, all eight joint states and `world -> tool0` TF were observed, and a controller trajectory measured 0.098666 rad joint displacement with 0.001334 rad final error. MoveIt startup and OMPL planning are verified; the first generated trajectory was rejected by the arm controller. The goal rejection is being diagnosed in [CI](https://github.com/panagiotagrosdouli/ROS2-Intelligent-Robotic-Manipulation/actions). Autonomous object detection and pick-and-place are not implemented. No successful grasp, benchmark, screenshot or video is claimed. See [implementation status](docs/IMPLEMENTATION_STATUS.md) for run links and verified commands.
 
 ## What is implemented now
 
 - A newly designed, primitive-geometry six-revolute-axis arm and two-jaw gripper in Xacro. It has joint bounds, inertial and collision geometry, and matching SRDF groups.
 - `ros2_control` position interfaces and joint state, arm trajectory and gripper trajectory controller configuration.
-- A Gazebo Harmonic world with a table and a physically simulated box; a launch file is authored to start Gazebo, spawn the robot and activate controllers (runtime smoke tests are now part of CI).
+- A Gazebo Harmonic world with a table and physically simulated box. CI verified Gazebo startup, model insertion, three active controllers, all eight joint states, simulation clock, a TF lookup and measured arm trajectory execution.
 - MoveIt 2 configuration for the same joint names, KDL kinematics and OMPL planner profiles for RRTConnect, RRTstar and PRM.
 - C++17/Eigen and NumPy reference implementations for FK, the geometric Jacobian, finite-difference comparison, a conservative 1.03 m reach upper bound, singularity diagnostics and rotation-matrix-to-quaternion conversion.
 - A custom `Manipulate` action definition and a benchmark CSV summarizer that refuses missing columns and reports only supplied trial rows.
-- Offline tests and GitHub Actions configured for a ROS 2 Docker build, package tests, and a headless Gazebo/MoveIt startup smoke check. The ROS job has not passed yet.
+- Offline tests and GitHub Actions configured for a ROS 2 Docker build, package tests and a headless Gazebo/MoveIt runtime smoke. Runtime verifies Gazebo, controllers, clock, TF, controller trajectory execution, MoveIt startup and OMPL planning. MoveIt trajectory execution remains blocked by a rejected controller goal.
 
 The main branch of the reference repository was an initialization README. Its `feature/complete-intelligent-arm-framework` branch contains a tested four-DOF mathematical core. This repository is independently structured and adapts the focus to a six-DOF ROS 2 arm; no code has been added to the reference repository.
 
@@ -66,7 +66,7 @@ source ros2_ws/install/setup.bash
 ros2 launch intelligent_arm_gazebo simulation.launch.py
 ```
 
-Expected startup is Gazebo Harmonic with the static table and box, the arm spawned at the table, `robot_state_publisher`, RViz2 and active joint-state/trajectory controllers. This expected behavior has not been runtime verified here. Inspect actual controllers with:
+The headless CI runtime has verified Gazebo Harmonic startup, robot insertion, active joint-state/trajectory controllers, `/clock`, and a measured arm trajectory. For an interactive run, inspect controllers and state with:
 
 ```bash
 ros2 control list_controllers

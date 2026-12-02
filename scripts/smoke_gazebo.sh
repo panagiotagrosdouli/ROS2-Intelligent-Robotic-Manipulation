@@ -120,6 +120,7 @@ if ! grep -Fxq '/get_planning_scene' <<<"${services:-}"; then
 fi
 INTELLIGENT_ARM_LOG_DIR="$log_dir" python3 scripts/moveit_motion_smoke.py 2>&1 | tee -a "$result_file" || {
   cat "$moveit_log"
+  cat "$simulation_log"
   echo "MoveIt planning/execution smoke test failed" >&2
   exit 1
 }
