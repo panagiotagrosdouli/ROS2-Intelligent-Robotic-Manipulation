@@ -1,24 +1,141 @@
-# Implementation status and phase gates
+# Engineering audit and implementation status
 
-This ledger distinguishes repository scaffolding from behavior verified by runtime experiments. It is updated as implementation advances.
+Last audited against the repository source at commit `4887568` and the local working tree changes prepared for the next commit. This status separates source-level implementation from execution evidence. A package directory, message definition or launch file is not counted as a working feature unless its behavior was exercised.
 
-| Phase | Current state | Evidence / next gate |
+## 1. Fully implemented components
+
+“Fully implemented” here means the component’s stated, bounded function exists in source; it does not imply ROS runtime validation.
+
+- Python six-axis forward kinematics, geometric Jacobian, finite-difference Jacobian, reach upper bound, spatial-Jacobian condition diagnostic and rotation-matrix-to-quaternion conversion in `intelligent_arm_grasp_planner`.
+- C++17/Eigen implementation of the same FK/Jacobian/diagnostic core and three GTest cases. Compilation and execution of those GTests are pending the ROS Docker job.
+- CSV summarizer that validates required columns and reports only rows present in the input; it does not synthesize trials or metrics.
+- Offline model-invariant checks for controller joint membership, URDF/Python position-limit agreement, inward gripper motion, SRDF open/closed state values, and identical SRDF copies.
+- ROS interface definitions: `Manipulate.action`, `DetectedObject.msg`, and `ResetScene.srv`. These define types only; they do not create running servers or publishers.
+- Source-level model files, planning/controller configuration and launch descriptions are authored. Their integrated behavior is listed as partial or unverified below.
+
+## 2. Successfully tested components
+
+Verified in the current local working tree:
+
+- `python3 -m unittest discover -s tests -v`: **12 tests passed**.
+- `python3 scripts/validate_workspace.py`: package XML, Xacro/SRDF/SDF XML syntax and ROS YAML parse checks passed.
+- `python3 -m compileall -q ros2_ws/src scripts tests`: Python syntax compilation passed.
+- `bash -n scripts/smoke_gazebo.sh`: shell syntax passed.
+
+Verified remotely at commit `aeb9380`:
+
+- GitHub Actions offline job, including `unittest`, `pytest`, and XML/YAML validation, passed.
+- The ROS Docker job failed before `colcon` ran: the Dockerfile removed apt package indexes before `rosdep install`. The Dockerfile was corrected by retaining those indexes until dependency installation completes. A rerun for the corrected Dockerfile is pending; do not treat the earlier failure as a build result.
+
+Not yet verified in the corrected revision: C++ compilation/GTests, colcon workspace build, Xacro expansion, MoveIt launch configuration load, Docker build, Gazebo startup, controller activation, or `/joint_states` smoke test.
+
+## 3. Partially implemented components
+
+| Component/package | Source actually present | Missing behavior or validation |
 |---|---|---|
-| 1. Robot model and control | Model, SRDF, Gazebo world, controller YAML and launch files authored | Run `colcon build`; start Gazebo; verify all eight actuated joints publish and both trajectory controllers activate; check limit consistency |
-| 2. Robot mathematics | C++17/Eigen and NumPy FK, geometric Jacobian, finite-difference validation, quaternion conversion, reach bound and condition diagnostic implemented | Offline unit tests; then compare against KDL/MoveIt at deterministic joint samples |
-| 3. Vision and perception | Package and output message scaffold only | Add calibrated RGB-D driver, plane/object segmentation, covariance and explicit position-only/full-pose semantics |
-| 4. Motion planning | MoveIt configuration authored for KDL and OMPL; runtime scene and planning unverified | Launch move_group with simulator, add a world collision object and demonstrate collision rejection plus execution |
-| 5. Autonomous pick/place | Action schema only; no action server or grasp task implementation | Implement MTC stages and C++ action server after Phase 1/4 gates pass |
-| 6. Research extension | No candidate ranking or uncertainty model yet | Establish geometric baseline, then compare uncertainty-aware ranking on recorded trials |
-| 7. Failure handling | Not implemented | Add cancellation, object motion/grasp checks, retry limits and safe recovery |
-| 8. Experiments | Scenario definition and CSV summarizer only; no runs or plots | Execute seeded trials, archive raw results/configuration, report confidence intervals and planner comparisons |
+| `intelligent_arm_description` | Primitive-geometry six-axis URDF/Xacro, joint and gripper limits, inertials, collisions, SRDF groups/states | Xacro expansion and URDF/SRDF model loading have not yet passed the ROS build job; geometry is not calibrated to a commercial arm |
+| `intelligent_arm_bringup` | Controller parameters and a display launch | GUI launch untested; no hardware bringup or safety layer |
+| `intelligent_arm_gazebo` | SDF table and falling/gravity-enabled box; launch starts Gazebo, robot_state_publisher, entity spawn, controller spawners; headless mode added | Gazebo startup, model insertion, controller readiness and simulated `/joint_states` await the Docker smoke run; no RGB-D camera sensor is present |
+| `intelligent_arm_moveit_config` | SRDF copy, KDL plugin selection, OMPL profiles, MoveIt controller mapping and MoveGroup/RViz launch | No planning-scene object synchronization, no MoveIt plan/execute run, no collision rejection test, no verified trajectory execution |
+| `intelligent_arm_grasp_planner` | Kinematics reference only | No grasp candidate generation/ranking, IK solver, uncertainty model, feasibility scoring, or ROS node |
+| `intelligent_arm_interfaces` | Action/message/service definitions | No node implements `Manipulate`, publishes `DetectedObject`, or serves `ResetScene` |
+| `intelligent_arm_benchmark` | Scenario YAML and CSV summary script | No runner, data logger, planner comparison harness, plots, or measured experiment results |
+| Docker and GitHub Actions | Dockerfile builds workspace/tests and CI includes a headless Gazebo smoke script | The corrected Docker image and smoke script have not yet completed successfully; base image and apt dependencies are not version-pinned for bit-for-bit reproducibility |
 
-## Explicitly unverified
+## 4. Unverified components and runtime graph audit
 
-- ROS 2 Jazzy, Gazebo Harmonic, MoveIt 2, RViz2 and controller launch behavior
-- Joint limit equivalence across Xacro, ros2_control, MoveIt and generated SDF
-- Physical contact, stable grasp, placement and collision outcomes
-- IK solution quality and planner performance in the simulator
-- Any experimental success rate, latency or perception error
+The local environment has no `colcon`, `ros2`, `gz`, `docker`, `xacro`, `pytest`, or `/opt/ros` installation. It has a C++ compiler, but no Eigen headers. Therefore the ROS/Gazebo/C++ paths cannot be executed locally.
 
-The authored robot geometry is a simple original research model with primitive shapes, not a manufacturer-calibrated arm. Its inertial values are plausible rigid-body estimates and require tuning against a target robot before hardware use. This repository makes no hardware safety claim.
+### Packages
+
+All ten requested package names exist. Several are metadata-only at present:
+
+- `intelligent_arm_controller`: empty CMake package; no C++ source or action server.
+- `intelligent_arm_task_constructor`: empty CMake package; no MTC stages.
+- `intelligent_arm_perception`: Python package marker only; no node implementation.
+- `intelligent_arm_grasp_planner`: FK/Jacobian library only; despite the package name, no grasp planner exists.
+
+### Topics, services, actions, and TF
+
+- Intended simulator/runtime topics: `/robot_description`, `/joint_states`, `/tf`, and `/tf_static`.
+- The three ros2_control controllers are configured to provide `joint_state_broadcaster`, `arm_controller`, and `gripper_controller`. If activated, trajectory actions are expected at `/arm_controller/follow_joint_trajectory` and `/gripper_controller/follow_joint_trajectory`.
+- `robot_state_publisher` is configured in the simulation launch. The fixed `world_to_base` joint and movable links should produce the model TF tree. This topic/frame behavior is not yet verified in Gazebo.
+- The `Manipulate` action type exists, but there is no `/manipulate` action server. `ResetScene` has no service server. `DetectedObject` has no publisher or subscriber.
+- No RGB, depth, camera-info, point-cloud, object-pose, collision-object, planning-scene, cancellation, or grasp-verification topics/services/actions are implemented.
+- Model frames authored: `world`, `base_link`, six arm links, `tool0`, `gripper_base`, and two finger links. There is no `camera_link`, camera optical frame, object TF frame, or perception-to-world TF path.
+
+### Launch files
+
+- `intelligent_arm_bringup/display.launch.py`: starts robot_state_publisher, joint_state_publisher GUI, RViz. Unverified.
+- `intelligent_arm_gazebo/simulation.launch.py`: starts Gazebo, robot_state_publisher, spawns the robot, then spawns the state and trajectory controllers; can disable RViz and request headless Gazebo. The new CI smoke script checks controller activity and all eight joint names in `/joint_states`. Unverified until the job passes.
+- `intelligent_arm_moveit_config/move_group.launch.py`: starts move_group and RViz only. It expects the simulation, robot TF, joint states, and controller action servers to be running in another launch. No MoveIt execution has been verified.
+
+## 5. Remaining technical limitations
+
+- Acceptance criterion “autonomously detect, approach, grasp, transport, and place” is **not met**. There is no sensor or pick-and-place behavior.
+- Position-only object detection and full six-DOF pose estimation are both absent; their distinction is represented only by an interface flag.
+- The planning scene is not populated with the SDF table, target, or obstacles. Collision-aware planning has not been demonstrated.
+- Custom inverse kinematics is absent. MoveIt is configured for KDL, but it has not been loaded or compared to the reference math.
+- Gripper object contact, grasp success, artificial attachment semantics and failure recovery are not implemented or tested.
+- No uncertainty-aware grasp ranking, clutter/occlusion/sorting trials, sequential request handling, or planner benchmark exists. No numerical experiment results are in the repository.
+- The primitive arm dimensions and inertias are authored research estimates. They are not manufacturer data and are not suitable for hardware control without validation and safety engineering.
+- Docker uses a moving ROS image tag and unpinned apt packages. A successful image build establishes that the recipe worked at that time, not bit-for-bit reproducibility.
+
+## 6. Exact reproduction commands
+
+### Offline checks (Python 3.12)
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+python3 -m unittest discover -s tests -v
+python3 -m pytest -q
+python3 scripts/validate_workspace.py
+python3 -m compileall -q ros2_ws/src scripts tests
+bash -n scripts/smoke_gazebo.sh
+```
+
+### ROS 2 Jazzy colcon build and package tests
+
+```bash
+source /opt/ros/jazzy/setup.bash
+cd ros2_ws
+rosdep install --from-paths src --ignore-src -r -y --rosdistro jazzy
+colcon build --symlink-install
+colcon test
+colcon test-result --verbose
+```
+
+### Docker build and Gazebo controller/joint-state smoke test
+
+```bash
+docker build --tag intelligent-arm-audit .
+docker run --rm intelligent-arm-audit bash -lc 'scripts/smoke_gazebo.sh'
+```
+
+The Docker build runs `colcon build`, `colcon test`, Xacro expansion, both launch-file `--show-args` checks, and static validation. The smoke script launches headless Gazebo and waits for all three controllers plus all eight names on `/joint_states`.
+
+### Interactive simulation and MoveIt launches
+
+Terminal 1:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+ros2 launch intelligent_arm_gazebo simulation.launch.py
+```
+
+Terminal 2, after simulation/controller startup:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+ros2 launch intelligent_arm_moveit_config move_group.launch.py
+```
+
+### Report only actual benchmark CSV rows
+
+```bash
+python3 ros2_ws/src/intelligent_arm_benchmark/scripts/summarize_trials.py measured_trials.csv --output report.json
+```
+
+No valid measured-trials CSV is currently checked in, so this command has not produced a project benchmark result.
