@@ -78,7 +78,7 @@ class ModelConsistencyTests(unittest.TestCase):
 
     def test_arm_position_limits_match_python_reference(self):
         robot = ET.parse(XACRO).getroot()
-        pi = float(robot.find('{http://www.ros.org/wiki/xacro}property').attrib['value'])
+        pi = math.pi
         model = SixDofKinematics()
         joints = {j.attrib['name']: j for j in robot.findall('joint') if j.attrib.get('name', '').startswith('joint_')}
         with MOVEIT_LIMITS.open(encoding='utf-8') as stream:
